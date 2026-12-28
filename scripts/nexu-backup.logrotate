@@ -1,0 +1,10 @@
+/var/log/nexu-backup.log {
+    su root syslog
+    weekly
+    rotate 4
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 root adm
+}
