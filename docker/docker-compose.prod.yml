@@ -1,0 +1,70 @@
+name: nexu-prod
+
+services:
+  mongo:
+    image: mongo:8.0
+    container_name: nexu-mongo-prod
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?set MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASS:?set MONGO_ROOT_PASS}
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-nexu_serverrescue}
+    volumes:
+      - prod_mongo_data:/data/db
+    networks:
+      - nexu_prod_net
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  api:
+    image: ${APP_IMAGE:-nexu-serverrescue-api}:${APP_VERSION:?set APP_VERSION for immutable deploy/rollback}
+    container_name: nexu-api-prod
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      APP_VERSION: ${APP_VERSION:?set APP_VERSION}
+      # Provision this least-privilege readWrite user on ${MONGO_DB} before starting prod API
+      MONGO_URI: mongodb://${MONGO_APP_USER:?set MONGO_APP_USER}:${MONGO_APP_PASS:?set MONGO_APP_PASS}@mongo:27017/${MONGO_DB:-nexu_serverrescue}?authSource=${MONGO_DB:-nexu_serverrescue}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (min 32 chars)}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_DIR: /app/logs
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - prod_api_logs:/app/logs
+    networks:
+      - nexu_prod_net
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  nexu_prod_net:
+    driver: bridge
+
+volumes:
+  prod_mongo_data:
+  prod_api_logs:
