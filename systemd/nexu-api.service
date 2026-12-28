@@ -1,0 +1,29 @@
+[Unit]
+Description=NEXU ServerRescue Backend API (Node.js + Express)
+After=network-online.target mongod.service
+Wants=network-online.target mongod.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=nexu
+Group=nexu
+WorkingDirectory=/opt/nexu-serverrescue/current
+EnvironmentFile=/etc/nexu/app.env
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/nexu
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nexu-api
+
+[Install]
+WantedBy=multi-user.target

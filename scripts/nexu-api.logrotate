@@ -1,0 +1,23 @@
+/var/log/nexu/*.log {
+    su nexu nexu
+    daily
+    rotate 14
+    maxsize 50M
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    create 0640 nexu nexu
+}
+
+/var/log/nexu-disk.log {
+    su root adm
+    weekly
+    rotate 4
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 root adm
+}
