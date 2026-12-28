@@ -1,0 +1,17 @@
+node_modules/
+app/logs/
+*.log
+.env
+.env.*
+!.env.example
+backups/
+*.archive
+*.tar.gz
+*.pem
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/*.tfvars
+
+*.key
+*.crt
